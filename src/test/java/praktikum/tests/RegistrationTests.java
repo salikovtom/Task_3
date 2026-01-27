@@ -42,7 +42,7 @@ public class RegistrationTests extends BaseUiTest {
         Assert.assertTrue("После регистрации должна открыться страница входа",
                 driver.getCurrentUrl().contains("/login"));
 
-        // cleanup: логинимся через API и удаляем пользователя
+        // логинимся через API и удаляем пользователя
         String token = apiSteps.login(new User(email, password, name));
         apiSteps.deleteUser(token);
     }

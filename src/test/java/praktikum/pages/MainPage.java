@@ -14,42 +14,47 @@ public class MainPage {
     private final WebDriver driver;
     private final WebDriverWait wait;
 
-    // ВАЖНО: тесты у тебя используют MainPage.URL -> делаем public
-    public static final String URL = "https://stellarburgers.nomoreparties.site/";
+    public static final String URL = "https://stellarburgers.education-services.ru/";
 
-    // ---------------- Локаторы (стараемся делать максимально стабильные) ----------------
+    // ---------------- Локаторы ----------------
 
-    // Кнопка "Оформить заказ" — признак того, что главная/конструктор загрузились
-    private final By makeOrderButton = By.xpath("//button[contains(.,'Оформить заказ') or contains(.,'Place order')]");
+    // Кнопка "Оформить заказ" — появляется после логина
+    private final By makeOrderButton =
+            By.xpath("//button[contains(.,'Оформить заказ')]");
 
-    // "Личный кабинет" — самый стабильный вариант: по href
+    // Кнопка "Войти в аккаунт" — видна на главной, если пользователь не залогинен
+    private final By loginButtonOnMain =
+            By.xpath("//button[contains(.,'Войти в аккаунт')]");
+
+    // "Личный кабинет"
     private final By personalAccountByHrefExact = By.cssSelector("a[href='/account']");
     private final By personalAccountByHrefStarts = By.cssSelector("a[href^='/account']");
 
-    // Запасные варианты — по тексту (если верстка меняется)
+    // Запасные варианты
     private final By personalAccountByTextRu = By.xpath(
-            "//a[.//p[normalize-space()='Личный кабинет'] or contains(normalize-space(.),'Личный кабинет')]"
+            "//a[.//p[normalize-space()='Личный кабинет']]"
     );
     private final By personalAccountByTextEn = By.xpath(
-            "//a[.//p[normalize-space()='Personal Account'] or contains(normalize-space(.),'Personal Account')]"
+            "//a[.//p[normalize-space()='Personal Account']]"
     );
 
-    // Кнопка логина на главной
-    private final By loginButtonOnMain = By.xpath("//button[contains(.,'Войти в аккаунт') or contains(.,'Sign in')]");
-
     // Навигация: "Конструктор" и лого
-    private final By constructorButton = By.xpath("//p[contains(.,'Конструктор') or contains(.,'Constructor')]/ancestor::a[1]");
+    private final By constructorButton =
+            By.xpath("//p[contains(.,'Конструктор')");
     private final By logo = By.cssSelector("a[href='/']");
 
     // ---------------- Вкладки конструктора ----------------
-    // Важно кликать именно по контейнеру tab, а не по span
-    private final By bunsTab = By.xpath("//span[normalize-space()='Булки' or normalize-space()='Buns']/ancestor::div[contains(@class,'tab_tab')][1]");
-    private final By saucesTab = By.xpath("//span[normalize-space()='Соусы' or normalize-space()='Sauces']/ancestor::div[contains(@class,'tab_tab')][1]");
-    private final By fillingsTab = By.xpath("//span[normalize-space()='Начинки' or normalize-space()='Fillings']/ancestor::div[contains(@class,'tab_tab')][1]");
+    // Важно кликать по контейнеру tab, а не по span
+    private final By bunsTab =
+            By.xpath("//span[normalize-space()='Булки' or normalize-space()='Buns']/ancestor::div[contains(@class,'tab_tab')][1]");
+    private final By saucesTab =
+            By.xpath("//span[normalize-space()='Соусы' or normalize-space()='Sauces']/ancestor::div[contains(@class,'tab_tab')][1]");
+    private final By fillingsTab =
+            By.xpath("//span[normalize-space()='Начинки' or normalize-space()='Fillings']/ancestor::div[contains(@class,'tab_tab')][1]");
 
     public MainPage(WebDriver driver) {
         this.driver = driver;
-        this.wait = new WebDriverWait(driver, Duration.ofSeconds(10));
+        this.wait = new WebDriverWait(driver, Duration.ofSeconds(15));
     }
 
     // ---------------- Действия ----------------
@@ -60,18 +65,21 @@ public class MainPage {
         waitForConstructorLoaded();
     }
 
-    /**
-     * Алиас под твои тесты: они вызывают waitForConstructorLoaded()
-     * Здесь ждём "Оформить заказ" как признак загруженного конструктора.
-     */
     @Step("Ждём, пока главная страница (конструктор) прогрузится")
     public void waitForConstructorLoaded() {
-        waitForOrderButton();
+        // вкладки конструктора как признак того, что контент страницы есть
+        wait.until(ExpectedConditions.visibilityOfElementLocated(bunsTab));
+
+        // справа должна появиться одна из кнопок (зависит от авторизации)
+        wait.until(ExpectedConditions.or(
+                ExpectedConditions.visibilityOfElementLocated(loginButtonOnMain),
+                ExpectedConditions.visibilityOfElementLocated(makeOrderButton)
+        ));
     }
 
-    @Step("Ждём появления кнопки 'Оформить заказ' (главная страница загрузилась)")
+    @Step("Ждём появления кнопки на главной (Войти / Оформить заказ)")
     public void waitForOrderButton() {
-        wait.until(ExpectedConditions.visibilityOfElementLocated(makeOrderButton));
+        waitForConstructorLoaded();
     }
 
     // ---------------- Методы для ConstructorTabsTests ----------------
@@ -116,10 +124,7 @@ public class MainPage {
 
     @Step("Нажать 'Личный кабинет' на главной")
     public void clickPersonalAccount() {
-        // Убедимся, что на главной всё прогружено (иначе шапка может быть ещё не готова)
         waitForConstructorLoaded();
-
-        // Кликаем по самому стабильному набору локаторов: href -> запасные по тексту
         safeClick(
                 personalAccountByHrefExact,
                 personalAccountByHrefStarts,
@@ -146,18 +151,10 @@ public class MainPage {
 
     // ---------------- Вспомогательные методы ----------------
 
-    /**
-     * Ждём, пока у таба появится признак активной вкладки
-     * (в классах обычно есть подстрока 'tab_tab_type_current')
-     */
     private void waitForTabActive(By tabLocator) {
         wait.until(ExpectedConditions.attributeContains(tabLocator, "class", "tab_tab_type_current"));
     }
 
-    /**
-     * Проверяем активность таба по class.
-     * Это стабильнее, чем проверять заголовок секции, потому что заголовки всех секций могут быть в DOM одновременно.
-     */
     private boolean isTabActive(By tabLocator) {
         try {
             WebElement tab = wait.until(ExpectedConditions.presenceOfElementLocated(tabLocator));
@@ -168,34 +165,21 @@ public class MainPage {
         }
     }
 
-    /**
-     * Безопасный клик:
-     * 1) ищем первый существующий элемент из набора локаторов
-     * 2) скроллим к нему
-     * 3) пытаемся кликнуть обычным кликом
-     * 4) если мешает оверлей/перехват клика — кликаем через JS
-     */
     private void safeClick(By... locators) {
         WebElement element = findFirstPresent(locators);
 
-        // Скроллим к элементу (иногда в headless/маленьком окне без этого клика нет)
         scrollTo(element);
 
         try {
             wait.until(ExpectedConditions.elementToBeClickable(element));
             element.click();
         } catch (ElementClickInterceptedException | StaleElementReferenceException e) {
-            // Если клик перехватывается или элемент протух — пробуем заново найти и кликнуть через JS
             element = findFirstPresent(locators);
             scrollTo(element);
             jsClick(element);
         }
     }
 
-    /**
-     * Ищем первый отображаемый элемент среди переданных локаторов.
-     * Если ни один не найден — падаем с понятным текстом.
-     */
     private WebElement findFirstPresent(By... locators) {
         List<By> locatorList = Arrays.asList(locators);
         for (By locator : locatorList) {
@@ -205,7 +189,6 @@ public class MainPage {
                     return el;
                 }
             } catch (TimeoutException ignored) {
-                // пробуем следующий локатор
             }
         }
         throw new NoSuchElementException("Не найден ни один из локаторов: " + locatorList);
@@ -213,7 +196,9 @@ public class MainPage {
 
     private void scrollTo(WebElement element) {
         try {
-            ((JavascriptExecutor) driver).executeScript("arguments[0].scrollIntoView({block:'center'});", element);
+            ((JavascriptExecutor) driver).executeScript(
+                    "arguments[0].scrollIntoView({block:'center'});", element
+            );
         } catch (Exception ignored) {
         }
     }

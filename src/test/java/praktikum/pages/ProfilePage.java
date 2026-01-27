@@ -28,7 +28,6 @@ public class ProfilePage {
 
     @Step("Дождаться загрузки личного кабинета")
     public void waitForPage() {
-        // На странице ЛК точно есть кнопка "Выход"
         wait.until(ExpectedConditions.visibilityOfElementLocated(logoutButton));
     }
 

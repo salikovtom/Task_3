@@ -42,7 +42,6 @@ public class ApiSteps {
                 code == 200 || code == 202);
     }
 
-    // на случай если вдруг accessToken приходит без Bearer
     private String normalizeToken(String token) {
         if (token == null) return null;
         return token.startsWith("Bearer ") ? token : "Bearer " + token;

@@ -16,10 +16,14 @@ public class StellarApiClient {
 
     public StellarApiClient() {
         RestAssured.baseURI = BASE_URL;
+
+        //  отключаем проверку SSL-сертификата
+        RestAssured.useRelaxedHTTPSValidation();
     }
 
     public Response register(User user) {
         return given()
+                .relaxedHTTPSValidation() // можно и так, на всякий случай
                 .contentType(ContentType.JSON)
                 .body(user)
                 .post(REGISTER);
@@ -27,6 +31,7 @@ public class StellarApiClient {
 
     public Response login(User user) {
         return given()
+                .relaxedHTTPSValidation()
                 .contentType(ContentType.JSON)
                 .body(user)
                 .post(LOGIN);
@@ -34,6 +39,7 @@ public class StellarApiClient {
 
     public Response deleteUser(String accessToken) {
         return given()
+                .relaxedHTTPSValidation()
                 .header("Authorization", accessToken)
                 .delete(USER);
     }
